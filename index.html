@@ -44,12 +44,8 @@
   #datum { font-size: 2.4vh; color: #4a5b6b; margin-top: .6vh; }
 
   /* Slides */
-  main { position: absolute; top: 13vh; bottom: 7vh; left: 0; right: 0; z-index: 1; }
-  main::before {           /* groot, vaag logo als achtergrond op elke slide */
-    content: ""; position: absolute; right: 3vw; bottom: 2vh; width: 38vh; height: 30vh;
-    background: url("logo.png") no-repeat center / contain;
-    opacity: .08; pointer-events: none; z-index: -1;
-  }
+  main { position: absolute; top: 13vh; bottom: 16vh; left: 0; right: 0; z-index: 1; }
+  body.geen-nieuws main { bottom: 7vh; }
   .slide {
     position: absolute; inset: 0;
     display: flex; align-items: center; justify-content: center;
@@ -57,6 +53,8 @@
     opacity: 0; transition: opacity 1s ease;
   }
   .slide.actief { opacity: 1; }
+  main.met-weer .slide { right: 27vw; }
+  .slide { transition: opacity 1s ease, right .6s ease; }
   .slide .tekstblok { flex: 1; min-width: 0; }
   .slide h1 {
     font-size: 8vh; line-height: 1.1; margin-bottom: 3vh; color: var(--ral5017);
@@ -98,6 +96,46 @@
   }
   #status { margin-left: auto; }
 
+  /* Weerkolom rechts (verdwijnt op slides met een foto) */
+  #weer {
+    position: absolute; top: 15vh; bottom: 18vh; right: 2vw; width: 24vw; z-index: 3;
+    display: none; flex-direction: column; justify-content: center; gap: 2vh;
+    opacity: 0; transition: opacity .6s ease; pointer-events: none;
+  }
+  #weer.beschikbaar { display: flex; }
+  #weer.zichtbaar { opacity: 1; }
+  #weer .kaart {
+    background: #fff; border-radius: 2vh; padding: 3vh 2vw;
+    box-shadow: 0 .8vh 3vh rgba(0,40,70,.15);
+  }
+  #weer .label { font-size: 2.2vh; letter-spacing: .1vh; text-transform: uppercase; color: #4a5b6b; }
+  #weer .nu { display: flex; align-items: center; gap: 1.5vw; margin-top: 1vh; }
+  #weer .nu .ico { font-size: 10vh; line-height: 1; }
+  #weer .nu .temp { font-size: 11vh; font-weight: 700; color: var(--ral5017); line-height: 1; }
+  #weer .nu .oms { font-size: 2.8vh; color: #4a5b6b; margin-top: .6vh; }
+  #weer .extra { display: flex; gap: 2vw; margin-top: 1.6vh; font-size: 2.6vh; color: #4a5b6b; }
+  #weer .dagen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1vw; text-align: center; }
+  #weer .dag { font-size: 2.3vh; color: #4a5b6b; }
+  #weer .dag .i { font-size: 5.4vh; margin: .4vh 0; }
+  #weer .dag b { font-size: 2.4vh; color: var(--ral5017); white-space: nowrap; }
+
+  /* Nieuwsbalk onderin */
+  #nieuws {
+    position: absolute; left: 0; right: 0; bottom: 7vh; height: 9vh; z-index: 2;
+    display: none; align-items: stretch; background: #fff;
+    border-top: .5vh solid var(--groen); overflow: hidden;
+  }
+  #nieuws.beschikbaar { display: flex; }
+  #nieuws .lab {
+    flex: none; background: var(--groen); color: #fff; font-weight: 700; font-size: 3.4vh;
+    display: flex; align-items: center; padding: 0 3vw; letter-spacing: .1vh;
+  }
+  #nieuws .baan { flex: 1; overflow: hidden; display: flex; align-items: center; }
+  #nieuws .band { display: inline-flex; white-space: nowrap; font-size: 3.8vh; will-change: transform; }
+  #nieuws .band span { padding: 0 2.5vw; }
+  #nieuws .band span::after { content: "\2022"; margin-left: 2.5vw; color: var(--groen); }
+  @keyframes scrollen { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
   /* Zwart scherm buiten de openingstijden */
   #uit {
     position: fixed; inset: 0; z-index: 100; background: #000; color: #fff;
@@ -124,6 +162,10 @@
 
 <main id="slides"></main>
 
+<aside id="weer"></aside>
+
+<div id="nieuws"><div class="lab">NIEUWS</div><div class="baan"><div class="band" id="band"></div></div></div>
+
 <footer>
   <div id="voortgang"></div>
   <span class="naam">IJsselgrow B.V.</span>
@@ -149,6 +191,20 @@ const CONFIG = {
   // Optioneel: CSV-link van het tabblad "tijden" (zie uitleg hieronder).
   // Laat leeg om altijd te tonen.
   TIJDEN_CSV_URL: "https://docs.google.com/spreadsheets/d/e/2PACX-1vTFY2YY_PP_lKM54gryMbRg2qFPn9lDQ2dazr766vPmrTUVlk781BtQo6LlukD_N2juvmLGdRbDIA4Y/pub?gid=975914735&single=true&output=csv",
+
+  // Weer (Open-Meteo, gratis, geen account nodig). Plaats: IJsselmuiden
+  WEER_AAN: true,
+  WEER_PLAATS: "IJsselmuiden",
+  WEER_LAT: 52.57,
+  WEER_LON: 5.92,
+  WEER_MINUTEN: 15,
+
+  // Nieuws (RSS van NU.nl, via een gratis tussendienst omdat de browser dit niet rechtstreeks mag ophalen)
+  NIEUWS_AAN: true,
+  NIEUWS_RSS: "https://www.nu.nl/rss/Algemeen",
+  NIEUWS_MAX: 10,
+  NIEUWS_MINUTEN: 15,
+  NIEUWS_SNELHEID: 9,        // scrollsnelheid: hoger = sneller (in % van de schermhoogte per seconde)
 
   SLIDE_SECONDEN: 12,        // hoe lang elke slide zichtbaar is
   VERVERS_MINUTEN: 3,        // hoe vaak de sheet opnieuw wordt opgehaald
@@ -338,6 +394,7 @@ function bouwSlides(lijst) {
 function toon(i) {
   elementen.forEach((el, n) => el.classList.toggle("actief", n === i));
   huidig = i;
+  werkWeerZichtbaarheid();
   teller.textContent = (i + 1) + " / " + elementen.length;
 
   // voortgangsbalk herstarten
@@ -436,6 +493,147 @@ async function haalTijdenOp() {
 }
 
 /* ============================================================
+   WEER (Open-Meteo)
+   ============================================================ */
+const WEER = document.getElementById("weer");
+const MAIN = document.getElementById("slides");
+let weerKlaar = false;
+
+const WEERCODES = {
+  0: ["☀️", "Zonnig"], 1: ["🌤️", "Overwegend zonnig"], 2: ["⛅", "Half bewolkt"], 3: ["☁️", "Bewolkt"],
+  45: ["🌫️", "Mist"], 48: ["🌫️", "Rijpmist"],
+  51: ["🌦️", "Lichte motregen"], 53: ["🌦️", "Motregen"], 55: ["🌧️", "Zware motregen"],
+  56: ["🌧️", "Ijzel"], 57: ["🌧️", "Ijzel"],
+  61: ["🌧️", "Lichte regen"], 63: ["🌧️", "Regen"], 65: ["🌧️", "Zware regen"],
+  66: ["🌧️", "Ijzelregen"], 67: ["🌧️", "Ijzelregen"],
+  71: ["🌨️", "Lichte sneeuw"], 73: ["🌨️", "Sneeuw"], 75: ["❄️", "Zware sneeuw"], 77: ["🌨️", "Sneeuwkorrels"],
+  80: ["🌦️", "Lichte buien"], 81: ["🌧️", "Buien"], 82: ["⛈️", "Zware buien"],
+  85: ["🌨️", "Sneeuwbuien"], 86: ["🌨️", "Zware sneeuwbuien"],
+  95: ["⛈️", "Onweer"], 96: ["⛈️", "Onweer met hagel"], 99: ["⛈️", "Zwaar onweer"]
+};
+const weerInfo = c => WEERCODES[c] || ["🌡️", ""];
+const beaufort = ms => Math.round(Math.pow(ms / 0.836, 2 / 3));
+const dagKort = d => {
+  const n = new Date(d + "T12:00:00").toLocaleDateString("nl-NL", { weekday: "long" });
+  return n.charAt(0).toUpperCase() + n.slice(1);
+};
+
+function tekenWeer(w) {
+  const [ico, oms] = weerInfo(w.current.weather_code);
+  const dagen = [1, 2, 3].filter(i => w.daily.time[i]).map(i => {
+    const [di] = weerInfo(w.daily.weather_code[i]);
+    return `<div class="dag">${dagKort(w.daily.time[i])}<div class="i">${di}</div>` +
+           `<b>${Math.round(w.daily.temperature_2m_max[i])}° / ${Math.round(w.daily.temperature_2m_min[i])}°</b></div>`;
+  }).join("");
+  const regen = w.daily.precipitation_probability_max ? w.daily.precipitation_probability_max[0] : null;
+  WEER.innerHTML =
+    `<div class="kaart"><div class="label">Weer · ${CONFIG.WEER_PLAATS}</div>` +
+    `<div class="nu"><div class="ico">${ico}</div><div><div class="temp">${Math.round(w.current.temperature_2m)}°</div>` +
+    `<div class="oms">${oms}</div></div></div>` +
+    `<div class="extra"><span>💨 Wind ${beaufort(w.current.wind_speed_10m)} Bft</span>` +
+    (regen !== null ? `<span>🌧️ ${regen}%</span>` : "") + `</div></div>` +
+    `<div class="kaart"><div class="dagen">${dagen}</div></div>`;
+  WEER.classList.add("beschikbaar");
+  weerKlaar = true;
+  werkWeerZichtbaarheid();
+}
+
+async function haalWeerOp() {
+  if (!CONFIG.WEER_AAN) return;
+  const url = "https://api.open-meteo.com/v1/forecast?latitude=" + CONFIG.WEER_LAT +
+    "&longitude=" + CONFIG.WEER_LON +
+    "&current=temperature_2m,weather_code,wind_speed_10m" +
+    "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max" +
+    "&wind_speed_unit=ms&timezone=Europe%2FAmsterdam&forecast_days=4";
+  let data;
+  try {
+    const res = await fetch(url, { cache: "no-store" });
+    if (!res.ok) throw new Error(res.status);
+    data = await res.json();
+    try { localStorage.setItem("narrowcasting_weer", JSON.stringify({ t: Date.now(), data })); } catch (e) {}
+  } catch (e) {
+    try {   // alleen gebruiken als het niet te oud is (max 3 uur)
+      const c = JSON.parse(localStorage.getItem("narrowcasting_weer") || "null");
+      if (c && Date.now() - c.t < 3 * 3600 * 1000) data = c.data;
+    } catch (e2) {}
+  }
+  if (data && data.current && data.daily) tekenWeer(data);
+  else { weerKlaar = false; WEER.classList.remove("beschikbaar"); werkWeerZichtbaarheid(); }
+}
+
+/* Weer tonen, behalve op slides met een foto */
+function werkWeerZichtbaarheid() {
+  const slide = elementen[huidig];
+  const metFoto = !!(slide && slide.querySelector("img"));
+  const toon = weerKlaar && !metFoto;
+  WEER.classList.toggle("zichtbaar", toon);
+  MAIN.classList.toggle("met-weer", toon);
+}
+
+/* ============================================================
+   NIEUWS (RSS → nieuwsbalk)
+   ============================================================ */
+const NIEUWS = document.getElementById("nieuws");
+const BAND = document.getElementById("band");
+let nieuwsKoppen = [];
+
+async function rssViaRss2Json() {
+  const url = "https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent(CONFIG.NIEUWS_RSS);
+  const res = await fetch(url, { cache: "no-store" });
+  if (!res.ok) throw new Error(res.status);
+  const j = await res.json();
+  if (j.status !== "ok") throw new Error("rss2json");
+  return j.items.map(i => i.title);
+}
+
+async function rssViaAllOrigins() {
+  const url = "https://api.allorigins.win/raw?url=" + encodeURIComponent(CONFIG.NIEUWS_RSS);
+  const res = await fetch(url, { cache: "no-store" });
+  if (!res.ok) throw new Error(res.status);
+  const xml = new DOMParser().parseFromString(await res.text(), "text/xml");
+  return [...xml.querySelectorAll("item > title")].map(t => t.textContent);
+}
+
+function tekenNieuws(koppen) {
+  const lijst = koppen.map(k => (k || "").trim()).filter(Boolean).slice(0, CONFIG.NIEUWS_MAX);
+  if (!lijst.length) { NIEUWS.classList.remove("beschikbaar"); document.body.classList.add("geen-nieuws"); return; }
+  if (JSON.stringify(lijst) === JSON.stringify(nieuwsKoppen) && NIEUWS.classList.contains("beschikbaar")) return;
+  nieuwsKoppen = lijst;
+  // twee keer dezelfde reeks, zodat het scrollen naadloos herhaalt
+  const html = lijst.map(k => "<span></span>").join("");
+  BAND.innerHTML = html + html;
+  const spans = BAND.querySelectorAll("span");
+  spans.forEach((sp, i) => sp.textContent = lijst[i % lijst.length]);
+  NIEUWS.classList.add("beschikbaar");
+  document.body.classList.remove("geen-nieuws");
+  // snelheid op basis van de lengte van de tekst
+  requestAnimationFrame(() => {
+    const helft = BAND.scrollWidth / 2;
+    const pxPerSec = window.innerHeight * CONFIG.NIEUWS_SNELHEID / 100 * 1.6;
+    BAND.style.animation = "none";
+    void BAND.offsetWidth;
+    BAND.style.animation = "scrollen " + Math.max(20, helft / pxPerSec) + "s linear infinite";
+  });
+}
+
+async function haalNieuwsOp() {
+  if (!CONFIG.NIEUWS_AAN) { document.body.classList.add("geen-nieuws"); return; }
+  let koppen = null;
+  for (const bron of [rssViaRss2Json, rssViaAllOrigins]) {
+    try { koppen = await bron(); if (koppen && koppen.length) break; } catch (e) { koppen = null; }
+  }
+  if (koppen && koppen.length) {
+    try { localStorage.setItem("narrowcasting_nieuws", JSON.stringify({ t: Date.now(), koppen })); } catch (e) {}
+  } else {
+    try {   // alleen gebruiken als het niet te oud is (max 6 uur)
+      const c = JSON.parse(localStorage.getItem("narrowcasting_nieuws") || "null");
+      if (c && Date.now() - c.t < 6 * 3600 * 1000) koppen = c.koppen;
+    } catch (e2) {}
+  }
+  tekenNieuws(koppen || []);
+}
+
+/* ============================================================
    KLOK EN DATUM
    ============================================================ */
 function werkKlokBij() {
@@ -451,6 +649,11 @@ function werkKlokBij() {
    ============================================================ */
 werkKlokBij();
 setInterval(werkKlokBij, 1000);
+
+haalWeerOp();
+setInterval(haalWeerOp, CONFIG.WEER_MINUTEN * 60 * 1000);
+haalNieuwsOp();
+setInterval(haalNieuwsOp, CONFIG.NIEUWS_MINUTEN * 60 * 1000);
 
 haalTijdenOp();
 setInterval(haalTijdenOp, CONFIG.VERVERS_MINUTEN * 60 * 1000);
